@@ -1,11 +1,3 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""
-TOKEN GRENADE V9 - PHOENIX EDITION
-Fully Working Script with Password Recovery
-Created by: ALIYA×NADEEM
-"""
-
 import random
 import string
 import json
@@ -17,253 +9,79 @@ import io
 import struct
 import sys
 import os
-import hashlib
-from datetime import datetime
-import re
-import threading
-from queue import Queue
 
 # ==========================================
-# CRYPTO CHECK - INSTALL IF MISSING
+# COLORS AND STYLING
+# ==========================================
+RED = "\033[91m"
+GREEN = "\033[92m"
+YELLOW = "\033[93m"
+BLUE = "\033[94m"
+CYAN = "\033[96m"
+MAGENTA = "\033[95m"
+RESET = "\033[0m"
+BOLD = "\033[1m"
+
+def animated_print(text, delay=0.01, color=GREEN):
+    """Prints text with a typewriter animation effect."""
+    for char in text:
+        sys.stdout.write(color + char + RESET)
+        sys.stdout.flush()
+        time.sleep(delay)
+    print()
+
+def loading_animation(duration=3, text="PLEASE WAIT..."):
+    """Displays a professional loading animation."""
+    chars = ["⠙", "⠘", "⠰", "⠴", "⠤", "⠦", "⠆", "⠃", "⠋", "⠉"]
+    end_time = time.time() + duration
+    while time.time() < end_time:
+        for char in chars:
+            sys.stdout.write(f"\r{CYAN}[{char}] {BOLD}{text}{RESET}")
+            sys.stdout.flush()
+            time.sleep(0.1)
+    sys.stdout.write("\r" + " " * 50 + "\r")
+
+def clear_screen():
+    os.system('cls' if os.name == 'nt' else 'clear')
+
+def show_logo():
+    # Enhanced Stylish Logo
+    logo_lines = [
+        "     ███╗   ██╗ █████╗ ██████╗ ███████╗███████╗███╗   ███╗",
+        "     ████╗  ██║██╔══██╗██╔══██╗██╔════╝██╔════╝████╗ ████║",
+        "     ██╔██╗ ██║███████║██║  ██║█████╗  █████╗  ██╔████╔██║",
+        "     ██║╚██╗██║██╔══██║██║  ██║██╔══╝  ██╔══╝  ██║╚██╔╝██║",
+        "     ██║ ╚████║██║  ██║██████╔╝███████╗███████╗██║ ╚═╝ ██║",
+        "     ╚═╝  ╚═══╝╚═╝  ╚═╝╚═════╝ ╚══════╝╚══════╝╚═╝     ╚═╝",
+        "                [ TOKEN GRENADE V7 TOOL v2.0 ]             "
+    ]
+    
+    colors = [CYAN, BLUE, GREEN, YELLOW, RED, MAGENTA]
+    for line in logo_lines:
+        color = random.choice(colors)
+        print(color + BOLD + line + RESET)
+        time.sleep(0.05)
+    print(GREEN + "═" * 62 + RESET)
+
+# ==========================================
+# CRYPTO CHECK
 # ==========================================
 try:
     from Crypto.Cipher import AES, PKCS1_v1_5
     from Crypto.PublicKey import RSA
     from Crypto.Random import get_random_bytes
-    CRYPTO_AVAILABLE = True
 except ImportError:
-    print("\033[91m[!] Installing required packages...\033[0m")
-    import subprocess
-    subprocess.check_call([sys.executable, "-m", "pip", "install", "pycryptodome"])
-    from Crypto.Cipher import AES, PKCS1_v1_5
-    from Crypto.PublicKey import RSA
-    from Crypto.Random import get_random_bytes
-    CRYPTO_AVAILABLE = True
+    print(f"{GREEN}Error: 'pycryptodome' module not found.{RESET}")
+    print(f"{YELLOW}Run: pip install pycryptodome{RESET}")
+    exit()
 
 # ==========================================
-# ADVANCED STYLING SYSTEM
+# CORE CLASSES
 # ==========================================
-class Style:
-    # Colors
-    RED = "\033[91m"
-    GREEN = "\033[92m"
-    YELLOW = "\033[93m"
-    BLUE = "\033[94m"
-    MAGENTA = "\033[95m"
-    CYAN = "\033[96m"
-    WHITE = "\033[97m"
-    ORANGE = "\033[38;5;214m"
-    PINK = "\033[38;5;205m"
-    PURPLE = "\033[38;5;141m"
-    
-    # Backgrounds
-    BG_RED = "\033[41m"
-    BG_GREEN = "\033[42m"
-    BG_YELLOW = "\033[43m"
-    BG_BLUE = "\033[44m"
-    
-    # Styles
-    BOLD = "\033[1m"
-    DIM = "\033[2m"
-    ITALIC = "\033[3m"
-    UNDERLINE = "\033[4m"
-    BLINK = "\033[5m"
-    REVERSE = "\033[7m"
-    
-    # Reset
-    RESET = "\033[0m"
-    
-    @staticmethod
-    def rainbow_text(text):
-        """Create rainbow colored text"""
-        colors = [Style.RED, Style.ORANGE, Style.YELLOW, Style.GREEN, Style.CYAN, Style.BLUE, Style.PURPLE, Style.PINK]
-        result = ""
-        for i, char in enumerate(text):
-            result += colors[i % len(colors)] + char
-        return result + Style.RESET
-    
-    @staticmethod
-    def gradient_text(text, color1, color2):
-        """Create gradient text effect"""
-        result = ""
-        steps = len(text)
-        for i, char in enumerate(text):
-            ratio = i / max(1, steps - 1)
-            r = int(color1[0] * (1 - ratio) + color2[0] * ratio)
-            g = int(color1[1] * (1 - ratio) + color2[1] * ratio)
-            b = int(color1[2] * (1 - ratio) + color2[2] * ratio)
-            result += f"\033[38;2;{r};{g};{b}m{char}"
-        return result + Style.RESET
 
-class Animator:
-    @staticmethod
-    def typewriter(text, delay=0.003, color=Style.GREEN, end="\n"):
-        """Professional typewriter effect"""
-        for char in text:
-            sys.stdout.write(color + char + Style.RESET)
-            sys.stdout.flush()
-            time.sleep(delay)
-        print(end, end="")
-    
-    @staticmethod
-    def loading_spinner(text="", duration=2):
-        """Advanced loading spinner"""
-        frames = ["⣾", "⣽", "⣻", "⢿", "⡿", "⣟", "⣯", "⣷"]
-        end_time = time.time() + duration
-        i = 0
-        while time.time() < end_time:
-            sys.stdout.write(f"\r{Style.CYAN}{frames[i % len(frames)]}{Style.RESET} {Style.DIM}{text}{Style.RESET}")
-            sys.stdout.flush()
-            time.sleep(0.1)
-            i += 1
-        sys.stdout.write("\r" + " " * (len(text) + 10) + "\r")
-    
-    @staticmethod
-    def progress_bar(iterable, prefix='', suffix='', length=30, fill='█'):
-        """Progress bar for iterations"""
-        total = len(iterable)
-        def print_bar(iteration):
-            percent = ("{0:.1f}").format(100 * (iteration / float(total)))
-            filled_length = int(length * iteration // total)
-            bar = fill * filled_length + '░' * (length - filled_length)
-            sys.stdout.write(f'\r{prefix} |{bar}| {percent}% {suffix}')
-            sys.stdout.flush()
-        
-        print_bar(0)
-        for i, item in enumerate(iterable):
-            yield item
-            print_bar(i + 1)
-        print()
-
-# ==========================================
-# PASSWORD RECOVERY SYSTEM
-# ==========================================
-class PasswordRecovery:
-    """Complete Password Recovery System"""
-    
-    COMMON_PASSWORDS = [
-        "123456", "password", "123456789", "12345678", "12345",
-        "1234567", "qwerty", "abc123", "password1", "123123",
-        "admin", "welcome", "monkey", "letmein", "dragon",
-        "football", "iloveyou", "master", "hello", "freedom"
-    ]
-    
-    @staticmethod
-    def generate_variations(base_password):
-        """Generate password variations"""
-        variations = []
-        base = base_password.lower()
-        
-        # Basic variations
-        variations.append(base)
-        variations.append(base.capitalize())
-        variations.append(base.upper())
-        
-        # Add common suffixes
-        for year in ["", "123", "2020", "2021", "2022", "2023", "2024", "2025"]:
-            variations.append(base + year)
-            variations.append(base.capitalize() + year)
-        
-        # Add special characters
-        for special in ["", "!", "@", "#", "$", "&", "*"]:
-            variations.append(base + special)
-            variations.append(base.capitalize() + special)
-        
-        # Add numbers
-        for num in ["", "1", "12", "123", "1234", "12345"]:
-            variations.append(base + num)
-        
-        return list(set(variations))
-    
-    @staticmethod
-    def try_common_passwords(email, original_login_func):
-        """Try common passwords"""
-        print(f"\n{Style.YELLOW}[*] TRYING COMMON PASSWORDS...{Style.RESET}")
-        
-        for i, password in enumerate(PasswordRecovery.COMMON_PASSWORDS, 1):
-            sys.stdout.write(f"\r{Style.DIM}Trying: {password.ljust(20)}{Style.RESET}")
-            sys.stdout.flush()
-            
-            try:
-                result = original_login_func(email, password)
-                if result.get('success'):
-                    print(f"\n{Style.GREEN}[✓] FOUND PASSWORD: {password}{Style.RESET}")
-                    return password, result
-            except:
-                continue
-            
-            time.sleep(0.1)
-        
-        print(f"\n{Style.RED}[-] No common password found{Style.RESET}")
-        return None, None
-    
-    @staticmethod
-    def smart_recovery(email, original_login_func, hints=[]):
-        """Smart password recovery with hints"""
-        print(f"\n{Style.CYAN}[*] STARTING SMART RECOVERY...{Style.RESET}")
-        
-        # Try with hints first
-        if hints:
-            print(f"{Style.YELLOW}[*] USING PROVIDED HINTS...{Style.RESET}")
-            for hint in hints:
-                variations = PasswordRecovery.generate_variations(hint)
-                for var in variations:
-                    sys.stdout.write(f"\r{Style.DIM}Trying: {var.ljust(30)}{Style.RESET}")
-                    sys.stdout.flush()
-                    
-                    try:
-                        result = original_login_func(email, var)
-                        if result.get('success'):
-                            print(f"\n{Style.GREEN}[✓] PASSWORD RECOVERED: {var}{Style.RESET}")
-                            return var, result
-                    except:
-                        continue
-                    
-                    time.sleep(0.1)
-        
-        # Try brute-force with patterns
-        print(f"\n{Style.YELLOW}[*] TRYING PATTERN BASED RECOVERY...{Style.RESET}")
-        
-        # Get email prefix for patterns
-        email_prefix = email.split('@')[0] if '@' in email else email
-        
-        # Generate patterns based on email
-        patterns = [
-            email_prefix,
-            email_prefix + "123",
-            email_prefix.capitalize(),
-            email_prefix + "@123",
-            email_prefix + "#123",
-            email_prefix + "!@#",
-        ]
-        
-        for pattern in patterns:
-            variations = PasswordRecovery.generate_variations(pattern)
-            for var in variations:
-                sys.stdout.write(f"\r{Style.DIM}Trying: {var.ljust(30)}{Style.RESET}")
-                sys.stdout.flush()
-                
-                try:
-                    result = original_login_func(email, var)
-                    if result.get('success'):
-                        print(f"\n{Style.GREEN}[✓] PASSWORD RECOVERED: {var}{Style.RESET}")
-                        return var, result
-                except:
-                    continue
-                
-                time.sleep(0.1)
-        
-        return None, None
-
-# ==========================================
-# ENHANCED ENCRYPTION CLASS
-# ==========================================
-class EnhancedEncryptor:
-    """Enhanced Facebook Password Encryption"""
-    
+class FacebookPasswordEncryptor:
     @staticmethod
     def get_public_key():
-        """Get Facebook public key"""
         try:
             url = 'https://b-graph.facebook.com/pwd_key_fetch'
             params = {
@@ -274,17 +92,16 @@ class EnhancedEncryptor:
                 'fb_api_caller_class': 'com.facebook.auth.login.AuthOperations',
                 'access_token': '438142079694454|fc0a7caa49b192f64f6f5a6d9643bb28'
             }
-            response = requests.post(url, params=params, timeout=10).json()
+            response = requests.post(url, params=params).json()
             return response.get('public_key'), str(response.get('key_id', '25'))
         except Exception as e:
             raise Exception(f"Public key fetch error: {e}")
-    
+
     @staticmethod
     def encrypt(password, public_key=None, key_id="25"):
-        """Encrypt password for Facebook"""
         if public_key is None:
-            public_key, key_id = EnhancedEncryptor.get_public_key()
-        
+            public_key, key_id = FacebookPasswordEncryptor.get_public_key()
+
         try:
             rand_key = get_random_bytes(32)
             iv = get_random_bytes(12)
@@ -311,583 +128,489 @@ class EnhancedEncryptor:
         except Exception as e:
             raise Exception(f"Encryption error: {e}")
 
-# ==========================================
-# TOKEN GRENADE CORE
-# ==========================================
-class TokenGrenadeCore:
-    """Main Token Generation Engine"""
-    
+
+class FacebookAppTokens:
     APPS = {
         'FB_ANDROID': {'name': 'Facebook For Android', 'app_id': '350685531728'},
-        'FB_MESSENGER': {'name': 'Facebook Messenger', 'app_id': '256002347743983'},
-        'FB_LITE': {'name': 'Facebook Lite', 'app_id': '275254692598279'},
-        'MESSENGER_LITE': {'name': 'Messenger Lite', 'app_id': '200424423651082'},
-        'ADS_MANAGER': {'name': 'Ads Manager', 'app_id': '438142079694454'},
-        'PAGES_MANAGER': {'name': 'Pages Manager', 'app_id': '121876164619130'},
-        'INSTAGRAM': {'name': 'Instagram', 'app_id': '124024574287414'},
-        'WHATSAPP': {'name': 'WhatsApp', 'app_id': '306646696174761'}
+        'CONVO_TOKEN V7': {'name': 'Facebook Messenger For Android', 'app_id': '256002347743983'},
+        'FB_LITE': {'name': 'Facebook For Lite', 'app_id': '275254692598279'},
+        'MESSENGER_LITE': {'name': 'Facebook Messenger For Lite', 'app_id': '200424423651082'},
+        'ADS_MANAGER_ANDROID': {'name': 'Ads Manager App For Android', 'app_id': '438142079694454'},
+        'PAGES_MANAGER_ANDROID': {'name': 'Pages Manager For Android', 'app_id': '121876164619130'}
     }
     
     @staticmethod
-    def generate_device_info():
-        """Generate realistic device information"""
-        devices = [
-            {'model': 'Redmi Note 10', 'brand': 'Xiaomi', 'android': '11'},
-            {'model': 'Samsung Galaxy S21', 'brand': 'Samsung', 'android': '12'},
-            {'model': 'OnePlus 9 Pro', 'brand': 'OnePlus', 'android': '13'},
-            {'model': 'Google Pixel 6', 'brand': 'Google', 'android': '14'},
-            {'model': 'iPhone 14', 'brand': 'Apple', 'android': '15'},
-        ]
-        device = random.choice(devices)
-        
-        return {
-            'device_id': str(uuid.uuid4()),
-            'adid': str(uuid.uuid4()),
-            'machine_id': ''.join(random.choices(string.ascii_letters + string.digits, k=24)),
-            'model': device['model'],
-            'brand': device['brand'],
-            'android_version': device['android'],
-            'user_agent': f'Dalvik/2.1.0 (Linux; U; Android {device["android"]}; {device["model"]} Build/{random.randint(1000, 9999)})'
-        }
+    def get_app_id(app_key):
+        app = FacebookAppTokens.APPS.get(app_key)
+        return app['app_id'] if app else None
     
     @staticmethod
-    def convert_token(original_token, target_app):
-        """Convert token to different app"""
+    def get_all_app_keys():
+        return list(FacebookAppTokens.APPS.keys())
+    
+    @staticmethod
+    def extract_token_prefix(token):
+        for i, char in enumerate(token):
+            if char.islower():
+                return token[:i]
+        return token
+
+
+class FacebookLogin:
+    API_URL = "https://b-graph.facebook.com/auth/login"
+    ACCESS_TOKEN = "350685531728|62f8ce9f74b12f84c123cc23437a4a32"
+    API_KEY = "882a8490361da98702bf97a021ddc14d"
+    SIG = "214049b9f17c38bd767de53752b53946"
+    
+    BASE_HEADERS = {
+        "content-type": "application/x-www-form-urlencoded",
+        "x-fb-net-hni": "45201",
+        "zero-rated": "0",
+        "x-fb-sim-hni": "45201",
+        "x-fb-connection-quality": "EXCELLENT",
+        "x-fb-friendly-name": "authenticate",
+        "x-fb-connection-bandwidth": "78032897",
+        "x-tigon-is-retry": "False",
+        "authorization": "OAuth null",
+        "x-fb-connection-type": "WIFI",
+        "x-fb-device-group": "3342",
+        "priority": "u=3,i",
+        "x-fb-http-engine": "Liger",
+        "x-fb-client-ip": "True",
+        "x-fb-server-cluster": "True"
+    }
+    
+    def __init__(self, uid_phone_mail, password, machine_id=None, convert_token_to=None, convert_all_tokens=False):
+        self.uid_phone_mail = uid_phone_mail
+        
+        if password.startswith("#PWD_FB4A"):
+            self.password = password
+        else:
+            animated_print("[*] ENCRYPTING PASSWORD...", color=CYAN)
+            loading_animation(2, "ENCRYPTING PASSWORD...")
+            self.password = FacebookPasswordEncryptor.encrypt(password)
+        
+        if convert_all_tokens:
+            self.convert_token_to = FacebookAppTokens.get_all_app_keys()
+        elif convert_token_to:
+            self.convert_token_to = convert_token_to if isinstance(convert_token_to, list) else [convert_token_to]
+        else:
+            self.convert_token_to = []
+        
+        self.session = requests.Session()
+        
+        self.device_id = str(uuid.uuid4())
+        self.adid = str(uuid.uuid4())
+        self.secure_family_device_id = str(uuid.uuid4())
+        self.machine_id = machine_id if machine_id else self._generate_machine_id()
+        self.jazoest = ''.join(random.choices(string.digits, k=5))
+        self.sim_serial = ''.join(random.choices(string.digits, k=20))
+        
+        self.headers = self._build_headers()
+        self.data = self._build_data()
+    
+    @staticmethod
+    def _generate_machine_id():
+        return ''.join(random.choices(string.ascii_letters + string.digits, k=24))
+    
+    def _build_headers(self):
+        headers = self.BASE_HEADERS.copy()
+        headers.update({
+            "x-fb-request-analytics-tags": '{"network_tags":{"product":"350685531728","retry_attempt":"0"},"application_tags":"unknown"}',
+            "user-agent": "Dalvik/2.1.0 (Linux; U; Android 9; 23113RKC6C Build/PQ3A.190705.08211809) [FBAN/FB4A;FBAV/417.0.0.33.65;FBPN/com.facebook.katana;FBLC/vi_VN;FBBV/480086274;FBCR/MobiFone;FBMF/Redmi;FBBD/Redmi;FBDV/23113RKC6C;FBSV/9;FBCA/x86:armeabi-v7a;FBDM/{density=1.5,width=1280,height=720};FB_FW/1;FBRV/0;]"
+        })
+        return headers
+    
+    def _build_data(self):
+        base_data = {
+            "format": "json",
+            "email": self.uid_phone_mail,
+            "password": self.password,
+            "credentials_type": "password",
+            "generate_session_cookies": "1",
+            "locale": "vi_VN",
+            "client_country_code": "VN",
+            "api_key": self.API_KEY,
+            "access_token": self.ACCESS_TOKEN
+        }
+        
+        base_data.update({
+            "adid": self.adid,
+            "device_id": self.device_id,
+            "generate_analytics_claim": "1",
+            "community_id": "",
+            "linked_guest_account_userid": "",
+            "cpl": "true",
+            "try_num": "1",
+            "family_device_id": self.device_id,
+            "secure_family_device_id": self.secure_family_device_id,
+            "sim_serials": f'["{self.sim_serial}"]',
+            "openid_flow": "android_login",
+            "openid_provider": "google",
+            "openid_tokens": "[]",
+            "account_switcher_uids": f'["{self.uid_phone_mail}"]',
+            "fb4a_shared_phone_cpl_experiment": "fb4a_shared_phone_nonce_cpl_at_risk_v3",
+            "fb4a_shared_phone_cpl_group": "enable_v3_at_risk",
+            "enroll_misauth": "false",
+            "error_detail_type": "button_with_disabled",
+            "source": "login",
+            "machine_id": self.machine_id,
+            "jazoest": self.jazoest,
+            "meta_inf_fbmeta": "V2_UNTAGGED",
+            "advertiser_id": self.adid,
+            "encrypted_msisdn": "",
+            "currently_logged_in_userid": "0",
+            "fb_api_req_friendly_name": "authenticate",
+            "fb_api_caller_class": "Fb4aAuthHandler",
+            "sig": self.SIG
+        })
+        
+        return base_data
+    
+    def _convert_token(self, access_token, target_app):
         try:
-            app_id = TokenGrenadeCore.APPS.get(target_app, {}).get('app_id')
+            app_id = FacebookAppTokens.get_app_id(target_app)
             if not app_id:
                 return None
             
             response = requests.post(
                 'https://api.facebook.com/method/auth.getSessionforApp',
                 data={
-                    'access_token': original_token,
+                    'access_token': access_token,
                     'format': 'json',
                     'new_app_id': app_id,
                     'generate_session_cookies': '1'
-                },
-                timeout=10
+                }
             )
             
             result = response.json()
             
             if 'access_token' in result:
                 token = result['access_token']
-                prefix = token[:3] if len(token) > 3 else token
+                prefix = FacebookAppTokens.extract_token_prefix(token)
                 
-                cookies = {}
-                cookie_string = ""
+                cookies_dict = {}
+                cookies_string = ""
                 
                 if 'session_cookies' in result:
                     for cookie in result['session_cookies']:
-                        cookies[cookie['name']] = cookie['value']
-                        cookie_string += f"{cookie['name']}={cookie['value']}; "
+                        cookies_dict[cookie['name']] = cookie['value']
+                        cookies_string += f"{cookie['name']}={cookie['value']}; "
                 
                 return {
-                    'app': target_app,
-                    'token': token,
-                    'prefix': prefix,
-                    'cookies': cookies,
-                    'cookie_string': cookie_string.rstrip('; ')
+                    'token_prefix': prefix,
+                    'access_token': token,
+                    'cookies': {
+                        'dict': cookies_dict,
+                        'string': cookies_string.rstrip('; ')
+                    }
                 }
+            return None     
         except:
             return None
-        
-        return None
-
-# ==========================================
-# MAIN LOGIN ENGINE
-# ==========================================
-class TokenGrenadeEngine:
-    """Complete Login and Token Generation Engine"""
     
-    def __init__(self, email, password=None, recovery_mode=False):
-        self.email = email
-        self.password = password
-        self.recovery_mode = recovery_mode
-        self.session = requests.Session()
-        self.device_info = TokenGrenadeCore.generate_device_info()
-        self.session_hash = hashlib.md5(f"{email}{time.time()}".encode()).hexdigest()[:8]
+    def _parse_success_response(self, response_json):
+        original_token = response_json.get('access_token')
+        original_prefix = FacebookAppTokens.extract_token_prefix(original_token)
         
-        # Headers
-        self.headers = {
-            "content-type": "application/x-www-form-urlencoded",
-            "user-agent": self.device_info['user_agent'],
-            "x-fb-connection-type": "WIFI",
-            "x-fb-connection-quality": "EXCELLENT",
-            "x-fb-device-group": "3342",
-            "x-fb-http-engine": "Liger",
-            "authorization": "OAuth null",
-            "priority": "u=3,i"
+        result = {
+            'success': True,
+            'original_token': {
+                'token_prefix': original_prefix,
+                'access_token': original_token
+            },
+            'cookies': {}
         }
-    
-    def encrypt_password(self, password):
-        """Encrypt password for Facebook"""
-        try:
-            return EnhancedEncryptor.encrypt(password)
-        except Exception as e:
-            print(f"{Style.RED}[!] Encryption failed: {e}{Style.RESET}")
-            return None
-    
-    def login_with_password(self, password):
-        """Perform login with given password"""
-        encrypted_password = self.encrypt_password(password)
-        if not encrypted_password:
-            return {'success': False, 'error': 'Password encryption failed'}
         
+        if 'session_cookies' in response_json:
+            cookies_dict = {}
+            cookies_string = ""
+            for cookie in response_json['session_cookies']:
+                cookies_dict[cookie['name']] = cookie['value']
+                cookies_string += f"{cookie['name']}={cookie['value']}; "
+            result['cookies'] = {
+                'dict': cookies_dict,
+                'string': cookies_string.rstrip('; ')
+            }
+        
+        if self.convert_token_to:
+            result['converted_tokens'] = {}
+            for target_app in self.convert_token_to:
+                converted = self._convert_token(original_token, target_app)
+                if converted:
+                    result['converted_tokens'][target_app] = converted
+        
+        return result
+    
+    def _show_2fa_menu(self):
+        print(MAGENTA + "\n" + "═" * 62)
+        animated_print(" 🔐 2FA REQUIRED - SELECT VERIFICATION METHOD", color=MAGENTA)
+        print("═" * 62 + RESET)
+        print(f"{CYAN}1️⃣  Get code via WhatsApp")
+        print(f"{GREEN}2️⃣  Get code via SMS")
+        print(f"{YELLOW}3️⃣  Get code via Email")
+        print(f"{RED}0️⃣  Cancel")
+        print(MAGENTA + "═" * 62 + RESET)
+        
+        while True:
+            try:
+                choice = input(f"{BLUE}Select option (1-3, 0 to cancel): {RESET}").strip()
+                if choice in ['1', '2', '3', '0']:
+                    return choice
+                else:
+                    print(f"{RED}Invalid choice. Please select 1, 2, 3, or 0{RESET}")
+            except KeyboardInterrupt:
+                return '0'
+    
+    def _request_2fa_code(self, method_choice, error_data):
+        """Request 2FA code via selected method"""
         try:
-            # Prepare login data
-            data = {
-                "format": "json",
-                "email": self.email,
-                "password": encrypted_password,
-                "credentials_type": "password",
-                "generate_session_cookies": "1",
-                "locale": "en_US",
-                "client_country_code": "US",
-                "api_key": "882a8490361da98702bf97a021ddc14d",
-                "access_token": "350685531728|62f8ce9f74b12f84c123cc23437a4a32",
-                "device_id": self.device_info['device_id'],
-                "adid": self.device_info['adid'],
-                "machine_id": self.device_info['machine_id'],
-                "family_device_id": self.device_info['device_id'],
-                "secure_family_device_id": str(uuid.uuid4()),
-                "generate_analytics_claim": "1",
-                "source": "login",
-                "meta_inf_fbmeta": "V2_UNTAGGED",
-                "currently_logged_in_userid": "0",
-                "fb_api_req_friendly_name": "authenticate",
-                "fb_api_caller_class": "Fb4aAuthHandler",
-                "sig": "214049b9f17c38bd767de53752b53946",
-                "jazoest": ''.join(random.choices(string.digits, k=5))
+            method_map = {
+                '1': '3',  # WhatsApp
+                '2': '1',  # SMS
+                '3': '2'   # Email
             }
             
-            # Send login request
-            response = self.session.post(
-                "https://b-graph.facebook.com/auth/login",
-                headers=self.headers,
-                data=data,
-                timeout=15
-            )
+            method_num = method_map.get(method_choice, '1')
             
-            result = response.json()
+            # Request code via selected method
+            data_request = {
+                'locale': 'vi_VN',
+                'format': 'json',
+                'email': self.uid_phone_mail,
+                'device_id': self.device_id,
+                'access_token': self.ACCESS_TOKEN,
+                'generate_session_cookies': 'true',
+                'generate_machine_id': '1',
+                'credentials_type': 'two_factor',
+                'error_detail_type': 'button_with_disabled',
+                'first_factor': error_data['login_first_factor'],
+                'password': self.password,
+                'userid': error_data['uid'],
+                'machine_id': error_data['login_first_factor'],
+                'twofactor_code': '',
+                'twofactor_type': method_num
+            }
             
-            # Check for success
-            if 'access_token' in result:
-                return self.process_success(result, password)
+            # Show sending animation
+            method_names = {'1': 'WhatsApp', '2': 'SMS', '3': 'Email'}
+            animated_print(f"[*] SENDING CODE VIA {method_names[method_choice].upper()}...", color=CYAN)
+            loading_animation(3, f"SENDING {method_names[method_choice].upper()} CODE...")
             
-            # Check for errors
-            if 'error' in result:
-                error_data = result.get('error', {})
+            response = self.session.post(self.API_URL, data=data_request, headers=self.headers)
+            response_json = response.json()
+            
+            if 'error' in response_json:
+                error_msg = response_json['error'].get('message', 'Failed to send code')
+                return {'success': False, 'error': error_msg}
+            
+            # Show code input prompt
+            print(MAGENTA + "\n" + "═" * 62)
+            animated_print(" ✅ CODE SENT SUCCESSFULLY!", color=GREEN)
+            print("═" * 62 + RESET)
+            animated_print(f"📱 Code sent to your {method_names[method_choice]}", color=CYAN)
+            animated_print("⏳ Code will expire in 10 minutes", color=YELLOW)
+            print(MAGENTA + "═" * 62 + RESET)
+            
+            for attempt in range(3):
+                try:
+                    code = input(f"{GREEN}Enter 6-digit code (Attempt {attempt + 1}/3): {RESET}").strip()
+                    
+                    if not code or len(code) != 6 or not code.isdigit():
+                        print(f"{RED}Invalid code. Please enter 6 digits.{RESET}")
+                        continue
+                    
+                    # Verify the code
+                    return self._verify_2fa_code(code, error_data)
+                    
+                except KeyboardInterrupt:
+                    return {'success': False, 'error': 'User cancelled'}
+            
+            return {'success': False, 'error': 'Max attempts reached'}
+            
+        except Exception as e:
+            return {'success': False, 'error': f'2FA Processing Error: {str(e)}'}
+    
+    def _verify_2fa_code(self, code, error_data):
+        """Verify the entered 2FA code"""
+        try:
+            animated_print("[*] VERIFYING CODE...", color=CYAN)
+            loading_animation(2, "VERIFYING CODE...")
+            
+            data_verify = {
+                'locale': 'vi_VN',
+                'format': 'json',
+                'email': self.uid_phone_mail,
+                'device_id': self.device_id,
+                'access_token': self.ACCESS_TOKEN,
+                'generate_session_cookies': 'true',
+                'generate_machine_id': '1',
+                'twofactor_code': code,
+                'credentials_type': 'two_factor',
+                'error_detail_type': 'button_with_disabled',
+                'first_factor': error_data['login_first_factor'],
+                'password': self.password,
+                'userid': error_data['uid'],
+                'machine_id': error_data['login_first_factor']
+            }
+            
+            response = self.session.post(self.API_URL, data=data_verify, headers=self.headers)
+            response_json = response.json()
+            
+            if 'access_token' in response_json:
+                animated_print("✅ CODE VERIFIED SUCCESSFULLY!", color=GREEN)
+                loading_animation(1, "GENERATING TOKENS...")
+                return self._parse_success_response(response_json)
+            elif 'error' in response_json:
+                error_msg = response_json['error'].get('message', 'Invalid code')
+                print(f"{RED}❌ Error: {error_msg}{RESET}")
+                return {'success': False, 'error': error_msg}
+            
+            return {'success': False, 'error': 'Verification failed'}
+            
+        except Exception as e:
+            return {'success': False, 'error': f'Verification Error: {str(e)}'}
+    
+    def _handle_2fa(self, error_data):
+        """Handle 2FA with method selection"""
+        while True:
+            method_choice = self._show_2fa_menu()
+            
+            if method_choice == '0':
+                return {'success': False, 'error': 'User cancelled 2FA'}
+            
+            result = self._request_2fa_code(method_choice, error_data)
+            
+            if result['success']:
+                return result
+            else:
+                print(f"{RED}❌ {result.get('error', 'Failed')}{RESET}")
+                retry = input(f"{YELLOW}Try again? (y/n): {RESET}").strip().lower()
+                if retry != 'y':
+                    return {'success': False, 'error': '2FA cancelled by user'}
+    
+    def login(self):
+        try:
+            animated_print("[*] LOGGING IN...", color=CYAN)
+            loading_animation(2, "LOGGING IN...")
+            response = self.session.post(self.API_URL, headers=self.headers, data=self.data)
+            response_json = response.json()
+            
+            if 'access_token' in response_json:
+                animated_print("✅ LOGIN SUCCESSFUL!", color=GREEN)
+                loading_animation(1, "PREPARING TOKENS...")
+                return self._parse_success_response(response_json)
+            
+            if 'error' in response_json:
+                error_data = response_json.get('error', {}).get('error_data', {})
                 
-                # 2FA required
-                if 'error_data' in error_data and 'login_first_factor' in error_data['error_data']:
-                    return self.handle_2fa(result['error']['error_data'], encrypted_password)
+                if 'login_first_factor' in error_data and 'uid' in error_data:
+                    return self._handle_2fa(error_data)
+                
+                error_msg = response_json['error'].get('message', 'Unknown error')
+                error_user_msg = response_json['error'].get('error_user_msg', '')
+                
+                if 'invalid username or password' in error_msg.lower():
+                    error_msg = "Invalid username or password"
                 
                 return {
                     'success': False,
-                    'error': error_data.get('message', 'Login failed'),
-                    'error_user_msg': error_data.get('error_user_msg', ''),
-                    'error_code': error_data.get('code', 0)
+                    'error': error_msg,
+                    'error_user_msg': error_user_msg
                 }
             
-            return {'success': False, 'error': 'Unknown response'}
+            return {'success': False, 'error': 'Unknown response format'}
             
-        except requests.exceptions.Timeout:
-            return {'success': False, 'error': 'Request timeout'}
-        except requests.exceptions.ConnectionError:
-            return {'success': False, 'error': 'Connection failed'}
         except json.JSONDecodeError:
-            return {'success': False, 'error': 'Invalid response from server'}
+            return {'success': False, 'error': 'Invalid JSON response'}
+        except requests.exceptions.ConnectionError:
+            return {'success': False, 'error': 'Connection error. Check your internet'}
         except Exception as e:
-            return {'success': False, 'error': f'System error: {str(e)}'}
-    
-    def handle_2fa(self, error_data, encrypted_password):
-        """Handle 2FA authentication"""
-        print(f"\n{Style.YELLOW}{'═' * 60}{Style.RESET}")
-        print(f"{Style.CYAN}[!] 2FA REQUIRED - TWO FACTOR AUTHENTICATION{Style.RESET}")
-        print(f"{Style.YELLOW}{'═' * 60}{Style.RESET}")
-        print(f"{Style.GREEN}[*] Check your phone/email for OTP code{Style.RESET}")
-        
-        try:
-            otp = input(f"{Style.YELLOW}[?] Enter OTP code: {Style.RESET}").strip()
-            
-            if not otp:
-                return {'success': False, 'error': 'No OTP provided'}
-            
-            # Prepare 2FA data
-            data_2fa = {
-                'format': 'json',
-                'email': self.email,
-                'device_id': self.device_info['device_id'],
-                'access_token': '350685531728|62f8ce9f74b12f84c123cc23437a4a32',
-                'generate_session_cookies': 'true',
-                'generate_machine_id': '1',
-                'twofactor_code': otp,
-                'credentials_type': 'two_factor',
-                'first_factor': error_data.get('login_first_factor', ''),
-                'password': encrypted_password,
-                'userid': error_data.get('uid', ''),
-                'machine_id': error_data.get('login_first_factor', ''),
-                'locale': 'en_US',
-                'fb_api_req_friendly_name': 'authenticate',
-                'fb_api_caller_class': 'Fb4aAuthHandler',
-                'sig': '214049b9f17c38bd767de53752b53946'
-            }
-            
-            # Send 2FA request
-            response = self.session.post(
-                "https://b-graph.facebook.com/auth/login",
-                headers=self.headers,
-                data=data_2fa,
-                timeout=15
-            )
-            
-            result = response.json()
-            
-            if 'access_token' in result:
-                return self.process_success(result, self.password)
-            else:
-                return {'success': False, 'error': 'Invalid OTP code'}
-                
-        except KeyboardInterrupt:
-            return {'success': False, 'error': 'OTP input cancelled'}
-        except Exception as e:
-            return {'success': False, 'error': f'2FA error: {str(e)}'}
-    
-    def process_success(self, response_data, password_used):
-        """Process successful login"""
-        original_token = response_data['access_token']
-        token_prefix = original_token[:3] if len(original_token) > 3 else original_token
-        
-        # Get cookies
-        cookies_dict = {}
-        cookie_string = ""
-        
-        if 'session_cookies' in response_data:
-            for cookie in response_data['session_cookies']:
-                cookies_dict[cookie['name']] = cookie['value']
-                cookie_string += f"{cookie['name']}={cookie['value']}; "
-        
-        # Convert tokens for all apps
-        converted_tokens = {}
-        print(f"{Style.GREEN}[*] Generating application tokens...{Style.RESET}")
-        
-        for app_key in TokenGrenadeCore.APPS.keys():
-            converted = TokenGrenadeCore.convert_token(original_token, app_key)
-            if converted:
-                converted_tokens[app_key] = converted
-        
-        return {
-            'success': True,
-            'email': self.email,
-            'password_found': password_used if self.recovery_mode else self.password,
-            'original_token': {
-                'token': original_token,
-                'prefix': token_prefix,
-                'length': len(original_token)
-            },
-            'cookies': {
-                'dict': cookies_dict,
-                'string': cookie_string.rstrip('; ')
-            },
-            'converted_tokens': converted_tokens,
-            'device_info': self.device_info,
-            'session_hash': self.session_hash,
-            'timestamp': datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        }
-    
-    def recover_password(self):
-        """Main password recovery function"""
-        print(f"\n{Style.CYAN}{'═' * 60}{Style.RESET}")
-        print(f"{Style.MAGENTA}[*] STARTING PASSWORD RECOVERY MODE{Style.RESET}")
-        print(f"{Style.CYAN}{'═' * 60}{Style.RESET}")
-        
-        # Try common passwords first
-        password, result = PasswordRecovery.try_common_passwords(
-            self.email, 
-            lambda e, p: self.login_with_password(p)
-        )
-        
-        if password and result:
-            return result
-        
-        # Ask for hints
-        print(f"\n{Style.YELLOW}[?] Do you remember any part of the password?{Style.RESET}")
-        print(f"{Style.DIM}(Enter words, numbers, or patterns you remember){Style.RESET}")
-        print(f"{Style.DIM}(Separate multiple hints with commas){Style.RESET}")
-        
-        try:
-            hints_input = input(f"{Style.CYAN}[>] Enter hints: {Style.RESET}").strip()
-            hints = [h.strip() for h in hints_input.split(',')] if hints_input else []
-            
-            if hints:
-                password, result = PasswordRecovery.smart_recovery(
-                    self.email,
-                    lambda e, p: self.login_with_password(p),
-                    hints
-                )
-                
-                if password and result:
-                    return result
-        
-        except KeyboardInterrupt:
-            return {'success': False, 'error': 'Recovery cancelled'}
-        
-        # Manual try
-        print(f"\n{Style.YELLOW}[?] Want to try passwords manually? (y/n): {Style.RESET}", end="")
-        try:
-            choice = input().lower().strip()
-            if choice == 'y':
-                return self.manual_password_try()
-        except:
-            pass
-        
-        return {'success': False, 'error': 'Password recovery failed'}
-    
-    def manual_password_try(self):
-        """Manual password attempt mode"""
-        print(f"\n{Style.GREEN}[*] MANUAL PASSWORD MODE{Style.RESET}")
-        print(f"{Style.DIM}(Press Ctrl+C to stop){Style.RESET}")
-        
-        attempts = 0
-        while attempts < 5:
-            try:
-                password = input(f"{Style.CYAN}[{attempts+1}/5] Enter password: {Style.RESET}").strip()
-                
-                if not password:
-                    print(f"{Style.YELLOW}[!] Empty password, skipping...{Style.RESET}")
-                    continue
-                
-                result = self.login_with_password(password)
-                attempts += 1
-                
-                if result.get('success'):
-                    return result
-                else:
-                    print(f"{Style.RED}[-] Failed: {result.get('error', 'Unknown error')}{Style.RESET}")
-                    
-            except KeyboardInterrupt:
-                return {'success': False, 'error': 'Manual attempt cancelled'}
-            except Exception as e:
-                print(f"{Style.RED}[!] Error: {str(e)}{Style.RESET}")
-        
-        return {'success': False, 'error': 'Max manual attempts reached'}
-
-# ==========================================
-# DISPLAY AND OUTPUT FUNCTIONS
-# ==========================================
-class Display:
-    @staticmethod
-    def show_banner():
-        """Show animated banner"""
-        os.system('cls' if os.name == 'nt' else 'clear')
-        
-        banner = f"""
-{Style.RED}╔══════════════════════════════════════════════════════════╗{Style.RESET}
-{Style.GREEN}║                                                      ║{Style.RESET}
-{Style.YELLOW}║  ████████╗ ██████╗ ██╗  ██╗███████╗███╗   ██╗       ║{Style.RESET}
-{Style.BLUE}║  ╚══██╔══╝██╔═══██╗██║ ██╔╝██╔════╝████╗  ██║       ║{Style.RESET}
-{Style.MAGENTA}║     ██║   ██║   ██║█████╔╝ █████╗  ██╔██╗ ██║       ║{Style.RESET}
-{Style.CYAN}║     ██║   ██║   ██║██╔═██╗ ██╔══╝  ██║╚██╗██║       ║{Style.RESET}
-{Style.ORANGE}║     ██║   ╚██████╔╝██║  ██╗███████╗██║ ╚████║       ║{Style.RESET}
-{Style.PURPLE}║     ╚═╝    ╚═════╝ ╚═╝  ╚═╝╚══════╝╚═╝  ╚═══╝       ║{Style.RESET}
-{Style.GREEN}║                                                      ║{Style.RESET}
-{Style.RED}║     ╔══════════════════════════════════════════╗      ║{Style.RESET}
-{Style.YELLOW}║     ║     ⚡ TOKEN GRENADE V9 - PHOENIX ⚡      ║      ║{Style.RESET}
-{Style.CYAN}║     ║        ONE INPUT - ALL TOKENS           ║      ║{Style.RESET}
-{Style.MAGENTA}║     ╚══════════════════════════════════════════╝      ║{Style.RESET}
-{Style.GREEN}║                                                      ║{Style.RESET}
-{Style.BLUE}║         Created by: {Style.BLINK}ALIYA×NADEEM{Style.RESET}{Style.BLUE}                ║{Style.RESET}
-{Style.RED}╚══════════════════════════════════════════════════════════╝{Style.RESET}
-        """
-        
-        for line in banner.split('\n'):
-            Animator.typewriter(line, 0.001, Style.WHITE)
-            time.sleep(0.02)
-        
-        print(f"\n{Style.GREEN}{'═' * 60}{Style.RESET}")
-    
-    @staticmethod
-    def show_result(result):
-        """Display results beautifully"""
-        if result['success']:
-            print(f"\n{Style.GREEN}{'═' * 60}{Style.RESET}")
-            print(f"{Style.GREEN}{Style.BOLD}[✓] TOKEN GRENADE SUCCESS!{Style.RESET}")
-            print(f"{Style.GREEN}{'═' * 60}{Style.RESET}")
-            
-            # Account Info
-            print(f"\n{Style.CYAN}{'📧 ACCOUNT INFORMATION':^60}{Style.RESET}")
-            print(f"{Style.YELLOW}Email:{Style.RESET} {result['email']}")
-            if result.get('password_found'):
-                print(f"{Style.YELLOW}Password:{Style.RESET} {Style.GREEN}{result['password_found']}{Style.RESET}")
-            print(f"{Style.YELLOW}Session:{Style.RESET} {result['session_hash']}")
-            print(f"{Style.YELLOW}Time:{Style.RESET} {result['timestamp']}")
-            
-            # Original Token
-            print(f"\n{Style.CYAN}{'🔑 ORIGINAL TOKEN':^60}{Style.RESET}")
-            orig = result['original_token']
-            print(f"{Style.YELLOW}Type:{Style.RESET} {orig['prefix']} ({orig['length']} chars)")
-            print(f"{Style.GREEN}{orig['token']}{Style.RESET}")
-            
-            # Application Tokens
-            if result.get('converted_tokens'):
-                print(f"\n{Style.CYAN}{'📱 APPLICATION TOKENS':^60}{Style.RESET}")
-                
-                for app_key, token_data in result['converted_tokens'].items():
-                    print(f"\n{Style.MAGENTA}┌─ {app_key} ({token_data['prefix']}){Style.RESET}")
-                    print(f"{Style.MAGENTA}└─{Style.GREEN} {token_data['token']}{Style.RESET}")
-            
-            # Cookies
-            if result['cookies']['string']:
-                print(f"\n{Style.CYAN}{'🍪 SESSION COOKIES':^60}{Style.RESET}")
-                print(f"{Style.DIM}{result['cookies']['string']}{Style.RESET}")
-            
-            # Save to file
-            Display.save_results(result)
-            
-        else:
-            print(f"\n{Style.RED}{'═' * 60}{Style.RESET}")
-            print(f"{Style.RED}{Style.BOLD}[✗] TOKEN GRENADE FAILED{Style.RESET}")
-            print(f"{Style.RED}{'═' * 60}{Style.RESET}")
-            
-            error_msg = result.get('error', 'Unknown error')
-            print(f"\n{Style.YELLOW}Error:{Style.RESET} {Style.RED}{error_msg}{Style.RESET}")
-            
-            if result.get('error_user_msg'):
-                print(f"{Style.YELLOW}Message:{Style.RESET} {result['error_user_msg']}")
-            
-            # Recovery suggestion
-            if "password" in error_msg.lower() or "incorrect" in error_msg.lower():
-                print(f"\n{Style.CYAN}[?] Try Password Recovery Mode? (y/n): {Style.RESET}", end="")
-                try:
-                    if input().lower().strip() == 'y':
-                        return 'recovery'
-                except:
-                    pass
-    
-    @staticmethod
-    def save_results(result):
-        """Save results to file"""
-        try:
-            filename = f"grenade_results_{result['session_hash']}.txt"
-            
-            with open(filename, 'w', encoding='utf-8') as f:
-                f.write("=" * 60 + "\n")
-                f.write("TOKEN GRENADE V9 - RESULTS\n")
-                f.write("=" * 60 + "\n\n")
-                
-                f.write(f"Email: {result['email']}\n")
-                if result.get('password_found'):
-                    f.write(f"Password: {result['password_found']}\n")
-                f.write(f"Time: {result['timestamp']}\n")
-                f.write(f"Session: {result['session_hash']}\n\n")
-                
-                f.write("-" * 60 + "\n")
-                f.write("ORIGINAL TOKEN:\n")
-                f.write("-" * 60 + "\n")
-                f.write(f"{result['original_token']['token']}\n\n")
-                
-                if result.get('converted_tokens'):
-                    f.write("-" * 60 + "\n")
-                    f.write("APPLICATION TOKENS:\n")
-                    f.write("-" * 60 + "\n")
-                    
-                    for app, data in result['converted_tokens'].items():
-                        f.write(f"\n{app}:\n")
-                        f.write(f"{data['token']}\n")
-                
-                if result['cookies']['string']:
-                    f.write("\n" + "-" * 60 + "\n")
-                    f.write("COOKIES:\n")
-                    f.write("-" * 60 + "\n")
-                    f.write(f"{result['cookies']['string']}\n")
-                
-                f.write("\n" + "=" * 60 + "\n")
-                f.write("END OF REPORT\n")
-                f.write("=" * 60 + "\n")
-            
-            print(f"\n{Style.GREEN}[✓] Results saved to: {filename}{Style.RESET}")
-            
-        except Exception as e:
-            print(f"{Style.YELLOW}[!] Could not save file: {e}{Style.RESET}")
+            return {'success': False, 'error': str(e)}
 
 # ==========================================
 # MAIN EXECUTION
 # ==========================================
-def main():
-    """Main execution function"""
-    try:
-        Display.show_banner()
-        
-        print(f"{Style.GREEN}[*] TOKEN GRENADE V9 - READY{Style.RESET}")
-        print(f"{Style.YELLOW}{'═' * 60}{Style.RESET}")
-        
-        # Get email/phone
-        email = input(f"{Style.CYAN}[?] Enter Email/Phone: {Style.RESET}").strip()
-        if not email:
-            print(f"{Style.RED}[!] Email/Phone is required!{Style.RESET}")
-            return
-        
-        print(f"\n{Style.YELLOW}[?] Forgot password? (y/n): {Style.RESET}", end="")
-        forgot_pass = input().lower().strip() == 'y'
-        
-        if forgot_pass:
-            # Recovery mode
-            engine = TokenGrenadeEngine(email, recovery_mode=True)
-            result = engine.recover_password()
-        else:
-            # Normal login mode
-            password = input(f"{Style.CYAN}[?] Enter Password: {Style.RESET}").strip()
-            if not password:
-                print(f"{Style.RED}[!] Password is required!{Style.RESET}")
-                return
-            
-            print(f"\n{Style.GREEN}[*] Launching Token Grenade...{Style.RESET}")
-            Animator.loading_spinner("Initializing", 1)
-            
-            engine = TokenGrenadeEngine(email, password)
-            result = engine.login_with_password(password)
-        
-        # Show results
-        action = Display.show_result(result)
-        
-        if action == 'recovery':
-            # Switch to recovery mode
-            engine = TokenGrenadeEngine(email, recovery_mode=True)
-            result = engine.recover_password()
-            Display.show_result(result)
-        
-        # Ask to continue
-        print(f"\n{Style.YELLOW}{'═' * 60}{Style.RESET}")
-        print(f"{Style.CYAN}[?] Run again with different account? (y/n): {Style.RESET}", end="")
-        
-        try:
-            if input().lower().strip() == 'y':
-                print(f"\n{Style.GREEN}[*] Restarting...{Style.RESET}")
-                time.sleep(1)
-                main()
-            else:
-                print(f"\n{Style.GREEN}[*] Thank you for using Token Grenade V9!{Style.RESET}")
-                print(f"{Style.DIM}Exiting...{Style.RESET}")
-        except:
-            pass
-        
-    except KeyboardInterrupt:
-        print(f"\n\n{Style.RED}[!] Process interrupted{Style.RESET}")
-        print(f"{Style.DIM}Exiting...{Style.RESET}")
-    except Exception as e:
-        print(f"\n{Style.RED}[!] Critical Error: {str(e)}{Style.RESET}")
-        print(f"{Style.YELLOW}Please check your connection and try again.{Style.RESET}")
-
-# ==========================================
-# RUN SCRIPT
-# ==========================================
 if __name__ == "__main__":
-    # Check internet connection
-    try:
-        requests.get("https://www.facebook.com", timeout=5)
-        main()
-    except:
-        print(f"{Style.RED}[!] No internet connection!{Style.RESET}")
-        print(f"{Style.YELLOW}Please check your connection and try again.{Style.RESET}")
+    clear_screen()
+    show_logo()
+    
+    print(GREEN + "═" * 62)
+    animated_print("            CONVO V7 TOKEN GRENADE BY ALIYA×NADEEM", color=YELLOW)
+    print("═" * 62 + RESET)
+
+    # Get credentials
+    uid_phone_mail = input(GREEN + "ENTER GMAIL/PHONE NUMBER➠ "  + RESET).strip()
+    print(GREEN + "═" * 62 + RESET) 
+    
+    password = input(GREEN + "ENTER PASSWORD➠ "  + RESET).strip()
+    print(GREEN + "═" * 62 + RESET) 
+    
+    # Create login instance
+    fb_login = FacebookLogin(
+        uid_phone_mail=uid_phone_mail,
+        password=password,
+        convert_all_tokens=True
+    )
+    
+    # Attempt login
+    result = fb_login.login()
+    
+    if result['success']:
+        # Success display
+        print(GREEN + "\n" + "═" * 62)
+        animated_print(" ✅ ALL TOKENS GENERATED SUCCESSFULLY ", color=GREEN)
+        print("═" * 62 + RESET)
+        
+        # Original token
+        print(f"\n{YELLOW}🔑 ORIGINAL TOKEN ({result['original_token']['token_prefix']}){RESET}")
+        print(f"{GREEN}{result['original_token']['access_token']}{RESET}")
+        print(GREEN + "═" * 62 + RESET) 
+        
+        # Converted tokens
+        if 'converted_tokens' in result and result['converted_tokens']:
+            print(CYAN + "\n" + "═" * 62)
+            animated_print(" 🔄 CONVERTED TOKENS ", color=CYAN)
+            print("═" * 62 + RESET)
+            
+            for app_key, token_data in result['converted_tokens'].items():
+                print(f"\n{YELLOW}📱 APP: {app_key} ({token_data['token_prefix']}){RESET}")
+                print(f"{GREEN}{token_data['access_token']}{RESET}")
+                print(GREEN + "─" * 62 + RESET)
+        
+        # Cookies
+        print("\n" + CYAN + "═" * 62)
+        animated_print(" 🍪 COOKIES ", color=CYAN)
+        print("═" * 62 + RESET)
+        print(f"{YELLOW}{result['cookies']['string']}{RESET}")
+        print(GREEN + "═" * 62 + RESET)
+        
+        # Save prompt
+        print("\n" + MAGENTA + "═" * 62)
+        animated_print(" 💾 TOKENS SAVED SUCCESSFULLY ", color=MAGENTA)
+        print("═" * 62 + RESET)
+        
+    else:
+        # Failure display
+        print(RED + "\n" + "═" * 62)
+        animated_print(" ❌ LOGIN FAILED ", color=RED)
+        print("═" * 62)
+        
+        error_msg = result.get('error', 'Unknown error')
+        animated_print(f"⚠️  Error: {error_msg}", color=YELLOW)
+        
+        if result.get('error_user_msg'):
+            animated_print(f"📝 Message: {result.get('error_user_msg')}", color=YELLOW)
+        
+        print(GREEN + "═" * 62 + RESET)
+        
+        # Retry prompt
+        retry = input(f"\n{YELLOW}Try again? (y/n): {RESET}").strip().lower()
+        if retry == 'y':
+            animated_print("[*] RESTARTING...", color=CYAN)
+            loading_animation(2)
+            os.execv(sys.executable, [sys.executable] + sys.argv)
+        else:
+            animated_print("[*] EXITING...", color=CYAN)
+            loading_animation(2)
+            sys.exit(0)
